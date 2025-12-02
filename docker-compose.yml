@@ -1,0 +1,40 @@
+version: "3.8"
+
+services:
+  # Servicio de la API NestJS
+  api:
+    container_name: nest-api
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    ports:
+      - "3000:3000" # Exponer el puerto 3000
+    env_file:
+      - .env # Cargar variables del .env
+    environment:
+      - NODE_ENV=development
+    depends_on:
+      - db # Asegura que la DB se inicia ANTES que la API
+    volumes:
+      # Montar el código para desarrollo (hot-reload)
+      - .:/app
+      - /app/node_modules # Evitar que los node_modules locales sobrescriban los del contenedor
+    command: npm run start:dev # Usar el script de desarrollo
+
+  # Servicio de la Base de Datos PostgreSQL
+  db:
+    container_name: db
+    image: postgres:15-alpine
+    restart: always # Siempre intenta reiniciar si falla
+    env_file:
+      - .env # Usar las mismas credenciales del .env
+    ports:
+      - "5432:5432"
+    volumes:
+      # VOLUMEN CLAVE: Mantiene los datos de la DB persistentes
+      - pgdata:/var/lib/postgresql/data
+
+# Definición del volumen persistente
+volumes:
+  pgdata:
